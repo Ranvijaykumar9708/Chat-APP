@@ -20,17 +20,28 @@ class Message extends Equatable {
   });
 
   factory Message.fromJson(Map<String, dynamic> json) {
-    return Message(
-      id: json['_id'] ?? '',
-      chatId: json['chatId'] ?? '',
-      senderId: json['senderId'] ?? '',
-      content: json['content'] ?? '',
-      messageType: json['messageType'] ?? 'text',
-      fileUrl: json['fileUrl'] ?? '',
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'])
-          : DateTime.now(),
-    );
+    try {
+      final createdAtStr = json['createdAt'];
+      DateTime parsedTime = DateTime.now();
+      
+      if (createdAtStr != null && createdAtStr is String) {
+        parsedTime = DateTime.parse(createdAtStr);
+      } else if (createdAtStr is int) {
+        parsedTime = DateTime.fromMillisecondsSinceEpoch(createdAtStr);
+      }
+      
+      return Message(
+        id: (json['_id'] ?? json['id'] ?? '').toString(),
+        chatId: (json['chatId'] ?? '').toString(),
+        senderId: (json['senderId'] ?? json['sender'] ?? '').toString(),
+        content: (json['content'] ?? json['text'] ?? '').toString(),
+        messageType: (json['messageType'] ?? json['type'] ?? 'text').toString(),
+        fileUrl: (json['fileUrl'] ?? json['file'] ?? '').toString(),
+        createdAt: parsedTime,
+      );
+    } catch (e) {
+      throw Exception('Error parsing Message: $e');
+    }
   }
 
   Map<String, dynamic> toJson() {

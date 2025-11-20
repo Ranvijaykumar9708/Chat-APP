@@ -24,31 +24,35 @@ class AuthRepositoryImpl implements AuthRepository {
         },
       );
 
-      // Handle response: could be {token, user} or direct user object
-      final userData = response['user'] ?? response;
-      final user = User.fromJson(userData);
+      // API returns: {token: "...", user: {...}}
+      final token = response['token'] as String? ?? '';
+      final userJson = response['user'] as Map<String, dynamic>? ?? response;
       
-      // Also extract token if it exists at root level (from encrypted response)
-      final token = response['token'] ?? user.token;
+      if (token.isEmpty) {
+        throw Exception('No token received from server');
+      }
       
-      // Persist user data
+      final user = User.fromJson(userJson);
+      
+      // Verify we have required fields
+      if (user.id.isEmpty) {
+        throw Exception('Invalid user ID in response');
+      }
+      
+      // Persist user data with token from root level
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('userId', user.id);
-      await prefs.setString('token', token.isNotEmpty ? token : user.token);
-      if (email.isNotEmpty) await prefs.setString('email', email);
-      if (role.isNotEmpty) await prefs.setString('role', role);
+      await prefs.setString('token', token);
+      await prefs.setString('email', email);
+      await prefs.setString('role', role);
 
-      // Return user with token from root if available
-      if (token.isNotEmpty && token != user.token) {
-        return User(
-          id: user.id,
-          token: token,
-          email: user.email,
-          role: user.role,
-        );
-      }
-
-      return user;
+      // Return user with the token from API response
+      return User(
+        id: user.id,
+        token: token,
+        email: user.email ?? email,
+        role: user.role ?? role,
+      );
     } catch (e) {
       rethrow;
     }

@@ -33,14 +33,17 @@ class ApiService {
         
         return decodedResponse;
       } else {
+        final errorBody = response.body.isNotEmpty ? response.body : 'No response body';
         throw ApiException(
-          message: 'Failed with status ${response.statusCode}',
+          message: 'API Error ${response.statusCode}: $errorBody',
           statusCode: response.statusCode,
-          body: response.body,
+          body: errorBody,
         );
       }
+    } on ApiException {
+      rethrow;
     } catch (e) {
-      throw ApiException(message: e.toString());
+      throw ApiException(message: 'Network error: ${e.toString()}');
     }
   }
 

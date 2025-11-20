@@ -15,8 +15,30 @@ class ChatRepositoryImpl implements ChatRepository {
         endpoint: '/chats/user-chats/$userId',
       );
 
-      final List<dynamic> chatList = response['chats'] ?? [];
-      return chatList.map((chat) => Chat.fromJson(chat)).toList();
+      // Response could be {chats: [...]} or direct array or nested structure
+      List<dynamic> chatList = [];
+      
+      if (response is Map<String, dynamic>) {
+        // Try to extract chats from known keys
+        if (response['chats'] != null && response['chats'] is List) {
+          chatList = response['chats'] as List<dynamic>;
+        } else if (response['data'] != null && response['data'] is List) {
+          chatList = response['data'] as List<dynamic>;
+        } else if (response['data'] != null && response['data'] is Map) {
+          final data = response['data'] as Map<String, dynamic>;
+          if (data['chats'] is List) {
+            chatList = data['chats'] as List<dynamic>;
+          }
+        }
+      } else if (response is List) {
+        // Direct array response
+        chatList = response as List<dynamic>;
+      }
+      
+      return chatList
+          .whereType<Map<String, dynamic>>()
+          .map((chat) => Chat.fromJson(chat))
+          .toList();
     } catch (e) {
       throw Exception('Failed to fetch chats: $e');
     }
@@ -29,8 +51,30 @@ class ChatRepositoryImpl implements ChatRepository {
         endpoint: '/messages/get-messagesformobile/$chatId',
       );
 
-      final List<dynamic> messageList = response['messages'] ?? [];
-      return messageList.map((msg) => Message.fromJson(msg)).toList();
+      // Response could be {messages: [...]} or direct array or nested structure
+      List<dynamic> messageList = [];
+      
+      if (response is Map<String, dynamic>) {
+        // Try to extract messages from known keys
+        if (response['messages'] != null && response['messages'] is List) {
+          messageList = response['messages'] as List<dynamic>;
+        } else if (response['data'] != null && response['data'] is List) {
+          messageList = response['data'] as List<dynamic>;
+        } else if (response['data'] != null && response['data'] is Map) {
+          final data = response['data'] as Map<String, dynamic>;
+          if (data['messages'] is List) {
+            messageList = data['messages'] as List<dynamic>;
+          }
+        }
+      } else if (response is List) {
+        // Direct array response
+        messageList = response;
+      }
+      
+      return messageList
+          .whereType<Map<String, dynamic>>()
+          .map((msg) => Message.fromJson(msg))
+          .toList();
     } catch (e) {
       throw Exception('Failed to fetch messages: $e');
     }
@@ -56,7 +100,19 @@ class ChatRepositoryImpl implements ChatRepository {
         },
       );
 
-      return Message.fromJson(response['message'] ?? response);
+      // Handle both {message: {...}} and direct message object
+      Map<String, dynamic> messageJson;
+      if (response is Map<String, dynamic>) {
+        if (response['message'] != null && response['message'] is Map) {
+          messageJson = response['message'] as Map<String, dynamic>;
+        } else {
+          messageJson = response;
+        }
+      } else {
+        throw Exception('Invalid response format');
+      }
+      
+      return Message.fromJson(messageJson);
     } catch (e) {
       throw Exception('Failed to send message: $e');
     }

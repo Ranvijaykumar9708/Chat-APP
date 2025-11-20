@@ -16,15 +16,26 @@ class Chat extends Equatable {
   });
 
   factory Chat.fromJson(Map<String, dynamic> json) {
-    return Chat(
-      id: json['_id'] ?? '',
-      participantId: json['participantId'] ?? '',
-      participantName: json['participantName'] ?? '',
-      lastMessage: json['lastMessage'] ?? '',
-      lastMessageTime: json['lastMessageTime'] != null
-          ? DateTime.parse(json['lastMessageTime'])
-          : DateTime.now(),
-    );
+    try {
+      final lastMessageTimeStr = json['lastMessageTime'];
+      DateTime parsedTime = DateTime.now();
+      
+      if (lastMessageTimeStr != null && lastMessageTimeStr is String) {
+        parsedTime = DateTime.parse(lastMessageTimeStr);
+      } else if (lastMessageTimeStr is int) {
+        parsedTime = DateTime.fromMillisecondsSinceEpoch(lastMessageTimeStr);
+      }
+      
+      return Chat(
+        id: (json['_id'] ?? json['id'] ?? '').toString(),
+        participantId: (json['participantId'] ?? '').toString(),
+        participantName: (json['participantName'] ?? json['name'] ?? '').toString(),
+        lastMessage: (json['lastMessage'] ?? json['content'] ?? '').toString(),
+        lastMessageTime: parsedTime,
+      );
+    } catch (e) {
+      throw Exception('Error parsing Chat: $e');
+    }
   }
 
   Map<String, dynamic> toJson() {

@@ -15,6 +15,8 @@ class AuthRepositoryImpl implements AuthRepository {
     required String role,
   }) async {
     try {
+      print('[AuthRepository] Login: email=$email, role=$role');
+      
       final response = await apiService.post(
         endpoint: '/user/login',
         body: {
@@ -24,15 +26,26 @@ class AuthRepositoryImpl implements AuthRepository {
         },
       );
 
+      print('[AuthRepository] Response received: ${response.runtimeType}');
+      print('[AuthRepository] Response keys: ${response is Map ? response.keys.toList() : 'N/A'}');
+
       // API returns: {token: "...", user: {...}}
       final token = response['token'] as String? ?? '';
-      final userJson = response['user'] as Map<String, dynamic>? ?? response;
+      final userJsonRaw = response['user'] ?? response;
+      final userJson = userJsonRaw is Map<String, dynamic> 
+          ? userJsonRaw 
+          : Map<String, dynamic>.from(userJsonRaw as Map);
+      
+      print('[AuthRepository] Token: ${token.isNotEmpty ? 'Present' : 'MISSING'}');
+      print('[AuthRepository] User JSON keys: ${userJson.keys.toList()}');
       
       if (token.isEmpty) {
         throw Exception('No token received from server');
       }
       
       final user = User.fromJson(userJson);
+      
+      print('[AuthRepository] Parsed user: id=${user.id}, email=${user.email}, role=${user.role}');
       
       // Verify we have required fields
       if (user.id.isEmpty) {
@@ -46,6 +59,8 @@ class AuthRepositoryImpl implements AuthRepository {
       await prefs.setString('email', email);
       await prefs.setString('role', role);
 
+      print('[AuthRepository] User data saved to SharedPreferences');
+
       // Return user with the token from API response
       return User(
         id: user.id,
@@ -54,6 +69,7 @@ class AuthRepositoryImpl implements AuthRepository {
         role: user.role ?? role,
       );
     } catch (e) {
+      print('[AuthRepository] Login failed: $e');
       rethrow;
     }
   }

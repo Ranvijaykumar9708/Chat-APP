@@ -9,6 +9,8 @@ import 'package:qurinom_chat_demo/blocs/chats/chats_state.dart';
 import 'package:qurinom_chat_demo/models/user.dart';
 import 'package:qurinom_chat_demo/widgets/chat_tile.dart';
 
+const String _logTag = '[ChatsScreen]';
+
 class ChatsScreen extends StatefulWidget {
   final User user;
 
@@ -22,6 +24,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
   @override
   void initState() {
     super.initState();
+    debugPrint('$_logTag Fetching chats for user: ${widget.user.id}');
     context.read<ChatsBloc>().add(FetchChatsRequested(widget.user.id));
   }
 
@@ -30,10 +33,13 @@ class _ChatsScreenState extends State<ChatsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Chats'),
+        centerTitle: true,
+        elevation: 0,
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () {
+              debugPrint('$_logTag User logging out');
               context.read<AuthBloc>().add(const LogoutRequested());
               context.go('/login');
             },
@@ -51,8 +57,28 @@ class _ChatsScreenState extends State<ChatsScreen> {
             if (state is ChatsLoading) {
               return const Center(child: CircularProgressIndicator());
             } else if (state is ChatsLoaded) {
+              debugPrint('$_logTag Loaded ${state.chats.length} chats');
               if (state.chats.isEmpty) {
-                return const Center(child: Text('No chats available'));
+                return Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.chat_bubble_outline,
+                        size: 80,
+                        color: Colors.grey.shade400,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'No chats available',
+                        style: TextStyle(
+                          fontSize: 18,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
               }
               return ListView.builder(
                 itemCount: state.chats.length,
@@ -70,7 +96,39 @@ class _ChatsScreenState extends State<ChatsScreen> {
                 },
               );
             } else if (state is ChatsFailure) {
-              return Center(child: Text('Error: ${state.error}'));
+              debugPrint('$_logTag Error: ${state.error}');
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.error_outline,
+                      size: 80,
+                      color: Colors.red.shade400,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Error loading chats',
+                      style: TextStyle(
+                        fontSize: 18,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: Text(
+                        state.error,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.red.shade400,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
             }
             return const Center(child: Text('No chats'));
           },

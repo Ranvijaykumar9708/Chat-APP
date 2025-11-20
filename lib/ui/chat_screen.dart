@@ -5,6 +5,8 @@ import 'package:qurinom_chat_demo/blocs/chat/chat_event.dart';
 import 'package:qurinom_chat_demo/blocs/chat/chat_state.dart';
 import 'package:qurinom_chat_demo/widgets/message_bubble.dart';
 
+const String _logTag = '[ChatScreen]';
+
 class ChatScreen extends StatefulWidget {
   final String chatId;
   final String userId;
@@ -26,6 +28,7 @@ class _ChatScreenState extends State<ChatScreen> {
   void initState() {
     super.initState();
     _messageController = TextEditingController();
+    debugPrint('$_logTag Fetching messages for chat: ${widget.chatId}');
     context.read<ChatBloc>().add(FetchMessagesRequested(widget.chatId));
   }
 
@@ -37,6 +40,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _sendMessage() {
     if (_messageController.text.isNotEmpty) {
+      debugPrint('$_logTag Sending message: ${_messageController.text}');
       context.read<ChatBloc>().add(
             SendMessageRequested(
               chatId: widget.chatId,
@@ -55,6 +59,8 @@ class _ChatScreenState extends State<ChatScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Chat'),
+        centerTitle: true,
+        elevation: 0,
       ),
       body: Column(
         children: [
@@ -64,8 +70,36 @@ class _ChatScreenState extends State<ChatScreen> {
                 if (state is ChatLoading) {
                   return const Center(child: CircularProgressIndicator());
                 } else if (state is ChatMessagesLoaded) {
+                  debugPrint('$_logTag Loaded ${state.messages.length} messages');
                   if (state.messages.isEmpty) {
-                    return const Center(child: Text('No messages'));
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.mail_outline,
+                            size: 80,
+                            color: Colors.grey.shade400,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'No messages yet',
+                            style: TextStyle(
+                              fontSize: 18,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Start a conversation',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.grey.shade500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
                   }
                   return ListView.builder(
                     reverse: true,
@@ -81,14 +115,46 @@ class _ChatScreenState extends State<ChatScreen> {
                     },
                   );
                 } else if (state is ChatFailure) {
-                  return Center(child: Text('Error: ${state.error}'));
+                  debugPrint('$_logTag Error: ${state.error}');
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          size: 80,
+                          color: Colors.red.shade400,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Error loading messages',
+                          style: TextStyle(
+                            fontSize: 18,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 32),
+                          child: Text(
+                            state.error,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.red.shade400,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
                 }
                 return const Center(child: Text('No messages'));
               },
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(8.0),
+            padding: const EdgeInsets.all(12.0),
             child: Row(
               children: [
                 Expanded(
@@ -96,12 +162,22 @@ class _ChatScreenState extends State<ChatScreen> {
                     controller: _messageController,
                     decoration: InputDecoration(
                       hintText: 'Type a message...',
+                      hintStyle: TextStyle(color: Colors.grey.shade500),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(24),
+                        borderSide: BorderSide(color: Colors.grey.shade300),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        borderSide: BorderSide(color: Colors.grey.shade300),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        borderSide: BorderSide(color: Colors.deepPurple, width: 2),
                       ),
                       contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
+                        horizontal: 16,
+                        vertical: 12,
                       ),
                     ),
                     minLines: 1,
@@ -109,8 +185,9 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                FloatingActionButton.small(
+                FloatingActionButton(
                   onPressed: _sendMessage,
+                  shape: const CircleBorder(),
                   child: const Icon(Icons.send),
                 ),
               ],

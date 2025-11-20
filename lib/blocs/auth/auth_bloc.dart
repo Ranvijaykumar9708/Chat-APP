@@ -18,21 +18,28 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(AuthLoading());
     try {
+      print('[AuthBloc] Login attempt for: ${event.email} (${event.role})');
+      
       final user = await authRepository.login(
         email: event.email,
         password: event.password,
         role: event.role,
       );
       
+      print('[AuthBloc] Login successful: ${user.id}');
+      
       if (user.id.isEmpty || user.token.isEmpty) {
+        print('[AuthBloc] Invalid user response: id=${user.id}, token=${user.token}');
         emit(const AuthFailure(error: 'Invalid user response from server'));
         return;
       }
       
       emit(AuthSuccess(user: user));
     } on ApiException catch (e) {
+      print('[AuthBloc] ApiException: ${e.message} (status: ${e.statusCode})');
       emit(AuthFailure(error: 'Login failed: ${e.message}'));
     } catch (e) {
+      print('[AuthBloc] Exception: $e');
       emit(AuthFailure(error: 'Login failed: ${e.toString()}'));
     }
   }

@@ -24,7 +24,14 @@ class ApiService {
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        return jsonDecode(response.body);
+        final decodedResponse = jsonDecode(response.body);
+        
+        // Handle encrypted response format: {"encrypted":true,"data":{...}}
+        if (decodedResponse is Map && decodedResponse.containsKey('encrypted') && decodedResponse['encrypted'] == true) {
+          return decodedResponse['data'] ?? decodedResponse;
+        }
+        
+        return decodedResponse;
       } else {
         throw ApiException(
           message: 'Failed with status ${response.statusCode}',

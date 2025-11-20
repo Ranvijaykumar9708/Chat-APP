@@ -24,16 +24,29 @@ class AuthRepositoryImpl implements AuthRepository {
         },
       );
 
-      // Handle both response formats: {user: {...}} or direct {...}
+      // Handle response: could be {token, user} or direct user object
       final userData = response['user'] ?? response;
       final user = User.fromJson(userData);
+      
+      // Also extract token if it exists at root level (from encrypted response)
+      final token = response['token'] ?? user.token;
       
       // Persist user data
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('userId', user.id);
-      await prefs.setString('token', user.token);
+      await prefs.setString('token', token.isNotEmpty ? token : user.token);
       if (email.isNotEmpty) await prefs.setString('email', email);
       if (role.isNotEmpty) await prefs.setString('role', role);
+
+      // Return user with token from root if available
+      if (token.isNotEmpty && token != user.token) {
+        return User(
+          id: user.id,
+          token: token,
+          email: user.email,
+          role: user.role,
+        );
+      }
 
       return user;
     } catch (e) {

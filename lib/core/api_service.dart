@@ -1,0 +1,82 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:qurinom_chat_demo/core/constants.dart';
+
+class ApiService {
+  final http.Client client;
+
+  ApiService({required this.client});
+
+  Future<dynamic> post({
+    required String endpoint,
+    required Map<String, dynamic> body,
+    Map<String, String>? headers,
+  }) async {
+    final url = Uri.parse('${ApiConstants.baseUrl}$endpoint');
+    final defaultHeaders = {'Content-Type': 'application/json'};
+    final finalHeaders = {...defaultHeaders, ...?headers};
+
+    try {
+      final response = await client.post(
+        url,
+        headers: finalHeaders,
+        body: jsonEncode(body),
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return jsonDecode(response.body);
+      } else {
+        throw ApiException(
+          message: 'Failed with status ${response.statusCode}',
+          statusCode: response.statusCode,
+          body: response.body,
+        );
+      }
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  Future<dynamic> get({
+    required String endpoint,
+    Map<String, String>? headers,
+  }) async {
+    final url = Uri.parse('${ApiConstants.baseUrl}$endpoint');
+    final defaultHeaders = {'Content-Type': 'application/json'};
+    final finalHeaders = {...defaultHeaders, ...?headers};
+
+    try {
+      final response = await client.get(
+        url,
+        headers: finalHeaders,
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw ApiException(
+          message: 'Failed with status ${response.statusCode}',
+          statusCode: response.statusCode,
+          body: response.body,
+        );
+      }
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+}
+
+class ApiException implements Exception {
+  final String message;
+  final int? statusCode;
+  final String? body;
+
+  ApiException({
+    required this.message,
+    this.statusCode,
+    this.body,
+  });
+
+  @override
+  String toString() => message;
+}

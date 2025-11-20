@@ -7,32 +7,23 @@ abstract class ChatEvent extends Equatable {
   List<Object> get props => [];
 }
 
-class FetchUserChatsEvent extends ChatEvent {
-  final String userId;
-
-  const FetchUserChatsEvent(this.userId);
-
-  @override
-  List<Object> get props => [userId];
-}
-
-class FetchChatMessagesEvent extends ChatEvent {
+class FetchMessagesRequested extends ChatEvent {
   final String chatId;
 
-  const FetchChatMessagesEvent(this.chatId);
+  const FetchMessagesRequested(this.chatId);
 
   @override
   List<Object> get props => [chatId];
 }
 
-class SendMessageEvent extends ChatEvent {
+class SendMessageRequested extends ChatEvent {
   final String chatId;
   final String senderId;
   final String content;
   final String messageType;
   final String fileUrl;
 
-  const SendMessageEvent({
+  const SendMessageRequested({
     required this.chatId,
     required this.senderId,
     required this.content,
@@ -43,4 +34,13 @@ class SendMessageEvent extends ChatEvent {
   @override
   List<Object> get props =>
       [chatId, senderId, content, messageType, fileUrl];
+}
+
+class RefreshMessagesRequested extends ChatEvent {
+  final String chatId;
+
+  const RefreshMessagesRequested(this.chatId);
+
+  @override
+  List<Object> get props => [chatId];
 }

@@ -1,5 +1,4 @@
-
-import 'user.dart';
+import 'package:qurinom_chat_demo/models/user.dart';
 
 abstract class AuthRepository {
   Future<User> login({
@@ -7,4 +6,6 @@ abstract class AuthRepository {
     required String password,
     required String role,
   });
+
+  Future<void> logout();
 }

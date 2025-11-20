@@ -1,5 +1,5 @@
-import 'package:qurinom_chat_demo/chat_model.dart';
-import 'package:qurinom_chat_demo/message_model.dart';
+import 'package:qurinom_chat_demo/models/chat.dart';
+import 'package:qurinom_chat_demo/models/message.dart';
 
 abstract class ChatRepository {
   Future<List<Chat>> getUserChats(String userId);
